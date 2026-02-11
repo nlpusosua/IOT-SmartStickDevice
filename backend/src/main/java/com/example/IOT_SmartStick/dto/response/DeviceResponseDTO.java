@@ -1,7 +1,7 @@
-// dto/response/DeviceResponseDTO.java
 package com.example.IOT_SmartStick.dto.response;
 
 import com.example.IOT_SmartStick.constant.DeviceStatus;
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -18,8 +18,16 @@ public class DeviceResponseDTO {
     private String name;
     private String deviceToken;
     private DeviceStatus status;
+
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime createdAt;
+
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime lastUpdate;
+
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    private LocalDateTime lastSeen;
+
     private Integer ownerId;
     private String ownerName;
 

@@ -14,8 +14,5 @@ public interface GeofenceRepository extends JpaRepository<Geofence, Long> {
 
     List<Geofence> findByDeviceIdAndActiveTrue(Long deviceId);
 
-    @Query("SELECT g FROM Geofence g WHERE g.device.id = :deviceId AND g.device.owner.id = :ownerId")
-    List<Geofence> findByDeviceIdAndOwnerId(@Param("deviceId") Long deviceId, @Param("ownerId") Integer ownerId);
-
     Optional<Geofence> findByIdAndDeviceOwnerId(Long id, Integer ownerId);
 }

@@ -99,26 +99,6 @@ public class RedisTokenService {
         }
     }
 
-    public void revokeRefreshToken(String tokenId, Integer userId) {
-        try {
-            String tokenKey = REFRESH_TOKEN_PREFIX + tokenId;
-            redisTemplate.delete(tokenKey);
-
-            if (userId != null) {
-                String userKey = USER_REFRESH_PREFIX + userId;
-                redisTemplate.opsForSet().remove(userKey, tokenId);
-            }
-
-            log.info("Revoked refresh token: {}", tokenId);
-        } catch (RedisConnectionFailureException e) {
-            log.error("Redis connection failed while revoking token", e);
-            throw new RedisException("Unable to connect to Redis server", e);
-        } catch (Exception e) {
-            log.error("Error revoking refresh token", e);
-            throw new RedisException("Failed to revoke refresh token", e);
-        }
-    }
-
     public void revokeAllUserRefreshTokens(Integer userId) {
         try {
             String userKey = USER_REFRESH_PREFIX + userId;
@@ -141,14 +121,4 @@ public class RedisTokenService {
         }
     }
 
-    public long getTokenTTL(String tokenId) {
-        try {
-            String key = REFRESH_TOKEN_PREFIX + tokenId;
-            Long ttl = redisTemplate.getExpire(key, TimeUnit.SECONDS);
-            return ttl != null ? ttl : -1;
-        } catch (Exception e) {
-            log.error("Error getting token TTL", e);
-            return -1;
-        }
-    }
 }

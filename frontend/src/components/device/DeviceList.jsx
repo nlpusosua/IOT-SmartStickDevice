@@ -1,6 +1,6 @@
 import Swal from "sweetalert2";
 import React, { useState } from "react";
-import { Clock, AlertCircle, Edit2, Trash2, History, Circle } from "lucide-react";
+import { Clock, AlertCircle, Edit2, Trash2, History, Circle, Wifi, WifiOff } from "lucide-react";
 import { removeDevice } from "../../service/deviceService";
 import { toast } from "react-toastify";
 
@@ -55,26 +55,36 @@ const DeviceList = ({
     onEdit(device);
   };
 
-  // --- HÀM XỬ LÝ HIỂN THỊ THỜI GIAN ---
-  const formatLastUpdate = (device) => {
-    // 1. Nếu đang ONLINE -> Không hiển thị gì cả (return null)
-    if (device.status === 'online' || device.status === 'ONLINE') {
-        return null; 
+  // --- HÀM TÍNH TOÁN THỜI GIAN VÀ TRẠNG THÁI ---
+  const calculateStatus = (device) => {
+    // Ưu tiên dùng lastSeen, nếu không có thì dùng lastUpdate
+    const lastTimeStr = device.lastSeen || device.lastUpdate;
+    
+    // Mặc định là offline nếu không có thời gian
+    if (!lastTimeStr) {
+        return { isReallyOnline: false, timeAgo: "Chưa có dữ liệu" };
     }
 
-    // 2. Nếu OFFLINE -> Tính toán thời gian
-    // Sử dụng lastSeen (lấy từ timestamp thiết bị) hoặc lastUpdate
-    const lastTime = device.lastSeen || device.lastUpdate; 
-    if (!lastTime) return "Chưa có dữ liệu";
-
-    const date = new Date(lastTime);
+    const lastDate = new Date(lastTimeStr);
     const now = new Date();
-    const diff = Math.floor((now - date) / 1000); // giây
+    // Tính khoảng cách giây
+    const diffSeconds = Math.floor((now - lastDate) / 1000);
 
-    if (diff < 60) return "Vừa mới đây";
-    if (diff < 3600) return `${Math.floor(diff / 60)} phút trước`;
-    if (diff < 86400) return `${Math.floor(diff / 3600)} giờ trước`;
-    return `${Math.floor(diff / 86400)} ngày trước`;
+    // LOGIC QUAN TRỌNG: Quá 120 giây (2 phút) coi như mất kết nối
+    const isTimeout = diffSeconds > 120;
+    
+    // Thiết bị được coi là Online khi: Status backend báo Online VÀ không bị timeout
+    const isBackendOnline = device.status?.toUpperCase() === 'ONLINE';
+    const isReallyOnline = isBackendOnline && !isTimeout;
+
+    // Tạo chuỗi hiển thị thời gian
+    let timeAgo = "";
+    if (diffSeconds < 60) timeAgo = "Vừa xong";
+    else if (diffSeconds < 3600) timeAgo = `${Math.floor(diffSeconds / 60)} phút trước`;
+    else if (diffSeconds < 86400) timeAgo = `${Math.floor(diffSeconds / 3600)} giờ trước`;
+    else timeAgo = `${Math.floor(diffSeconds / 86400)} ngày trước`;
+
+    return { isReallyOnline, timeAgo };
   };
 
   return (
@@ -86,8 +96,8 @@ const DeviceList = ({
         </div>
       ) : (
         devices.map((device) => {
-          // Gọi hàm tính toán 1 lần để dùng cho việc render
-          const timeOffline = formatLastUpdate(device);
+          // Tính toán trạng thái cho từng thiết bị
+          const { isReallyOnline, timeAgo } = calculateStatus(device);
 
           return (
             <div
@@ -101,40 +111,49 @@ const DeviceList = ({
                   : "bg-white border-2 border-gray-200 hover:border-blue-400 hover:shadow-md"
               }`}
             >
-              <div className="flex items-start justify-between mb-3">
+              {/* Header Card */}
+              <div className="flex items-start justify-between mb-2">
                 <div className="flex-1">
-                  <h3 className="text-sm font-semibold text-gray-800 mb-1">
+                  <h3 className="text-base font-bold text-gray-800 mb-1">
                     {device.name}
                   </h3>
-                  <span className="text-xs text-gray-500">
+                  <span className="text-xs font-mono text-gray-500 bg-gray-100 px-2 py-0.5 rounded">
                     {device.deviceToken}
                   </span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span
-                    className={`px-3 py-1 rounded-full text-xs font-semibold border ${
-                      device.status === "online" || device.status === "ONLINE"
-                        ? "bg-green-200 text-green-800 border-green-300 shadow-[0_0_10px_rgba(74,222,128,0.3)]"
-                        : "bg-gray-100 text-gray-500 border-gray-200"
-                    }`}
-                  >
-                    {(device.status === "online" || device.status === "ONLINE") ? "Online" : "Offline"}
-                  </span>
-                </div>
+                
+                {/* Badge Trạng thái: Dựa trên isReallyOnline đã tính toán */}
+                <span
+                  className={`px-3 py-1 rounded-full text-xs font-bold border ${
+                    isReallyOnline
+                      ? "bg-green-100 text-green-700 border-green-200"
+                      : "bg-gray-100 text-gray-500 border-gray-200"
+                  }`}
+                >
+                  {isReallyOnline ? "ONLINE" : "OFFLINE"}
+                </span>
               </div>
 
-              {/* Chỉ hiển thị dòng thời gian nếu timeOffline có giá trị (tức là thiết bị đang Offline) */}
-              {timeOffline && (
-                <div className="flex items-center gap-4 mb-3 text-sm">
-                  <div className="flex items-center gap-2 text-gray-600">
-                    <Clock size={16} />
-                    <span>Đã off: {timeOffline}</span>
-                  </div>
-                </div>
-              )}
+              {/* Dòng hiển thị chi tiết trạng thái */}
+              <div className="mb-3 pt-2 border-t border-dashed border-gray-200 mt-2">
+                 {isReallyOnline ? (
+                    // Nếu Online: Chỉ hiện đang hoạt động
+                    <div className="flex items-center gap-2 text-green-600 font-medium text-sm">
+                       <Wifi size={16} />
+                       <span>Đang hoạt động</span>
+                    </div>
+                 ) : (
+                    // Nếu Offline: Hiện thời gian mất tín hiệu
+                    <div className="flex items-center gap-2 text-gray-500 text-sm">
+                       <WifiOff size={16} />
+                       <span>Mất tín hiệu {timeAgo}</span>
+                    </div>
+                 )}
+              </div>
 
+              {/* Cảnh báo SOS / Geofence */}
               {device.sos && (
-                <div className="flex items-center gap-2 px-3 py-2 bg-red-500 text-white rounded-lg text-sm font-semibold mb-3">
+                <div className="flex items-center gap-2 px-3 py-2 bg-red-500 text-white rounded-lg text-sm font-semibold mb-3 animate-pulse">
                   <AlertCircle size={16} />
                   <span>CẢNH BÁO SOS!</span>
                 </div>
@@ -147,43 +166,49 @@ const DeviceList = ({
                 </div>
               )}
 
+              {/* Buttons Actions */}
               <div className="flex items-center gap-2 mt-3 pt-3 border-t border-gray-200">
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
                     if (onShowHistory) onShowHistory(device);
                   }}
-                  className="flex-1 flex items-center justify-center gap-2 px-2 py-2 bg-purple-50 text-purple-600 rounded-lg hover:bg-purple-100 transition-colors text-sm font-medium"
+                  className="flex-1 flex items-center justify-center gap-1.5 px-2 py-2 bg-purple-50 text-purple-600 rounded-lg hover:bg-purple-100 transition-colors text-xs font-bold"
                 >
-                  <History size={16} />
+                  <History size={14} />
                   Lịch sử
                 </button>
+
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
                     if (onManageGeofence) onManageGeofence(device);
                   }}
-                  className="flex-1 flex items-center justify-center gap-2 px-2 py-2 bg-green-50 text-green-600 rounded-lg hover:bg-green-100 transition-colors text-sm font-medium"
+                  className="flex-1 flex items-center justify-center gap-1.5 px-2 py-2 bg-green-50 text-green-600 rounded-lg hover:bg-green-100 transition-colors text-xs font-bold"
                 >
-                  <Circle size={16} />
+                  <Circle size={14} />
                   Safe Zone
                 </button>
 
                 <button
                   onClick={(e) => handleEdit(e, device)}
-                  className="flex-1 flex items-center justify-center gap-2 px-2 py-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors text-sm font-medium"
+                  className="w-10 flex items-center justify-center py-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors"
+                  title="Sửa tên"
                 >
-                  <Edit2 size={16} />
-                  Sửa
+                  <Edit2 size={14} />
                 </button>
 
                 <button
                   onClick={(e) => handleRemove(e, device)}
                   disabled={deletingId === device.id}
-                  className="flex-1 flex items-center justify-center gap-2 px-2 py-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors text-sm font-medium disabled:opacity-50"
+                  className="w-10 flex items-center justify-center py-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors disabled:opacity-50"
+                  title="Gỡ thiết bị"
                 >
-                  <Trash2 size={16} />
-                  {deletingId === device.id ? "Đang xóa..." : "Xóa"}
+                  {deletingId === device.id ? (
+                    <div className="animate-spin h-3 w-3 border-2 border-red-600 border-t-transparent rounded-full"></div>
+                  ) : (
+                    <Trash2 size={14} />
+                  )}
                 </button>
               </div>
             </div>

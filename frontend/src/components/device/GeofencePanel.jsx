@@ -12,7 +12,7 @@ const GeofencePanel = ({
   onRefresh,
   refreshTrigger,
   onGeofenceClick,
-  onClearSelection // --- MỚI: Nhận prop này từ Dashboard ---
+  onClearSelection 
 }) => {
   const [geofences, setGeofences] = useState([]);
   const [loading, setLoading] = useState(false);
