@@ -38,10 +38,6 @@ public class JwtService {
         return claimsResolver.apply(claims);
     }
 
-    public String generateToken(UserDetails userDetails) {
-        return generateToken(new HashMap<>(), userDetails);
-    }
-
     public String generateToken(
             Map<String, Object> extraClaims,
             UserDetails userDetails
@@ -55,10 +51,6 @@ public class JwtService {
     }
 
     // ========== REFRESH TOKEN METHODS ==========
-
-    public String generateRefreshToken() {
-        return UUID.randomUUID().toString();
-    }
 
     public long getRefreshTokenExpiration() {
         return refreshExpiration;

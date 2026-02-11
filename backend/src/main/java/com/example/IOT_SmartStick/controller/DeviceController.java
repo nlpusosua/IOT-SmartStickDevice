@@ -25,8 +25,7 @@ import java.util.List;
 public class DeviceController {
     private final DeviceService deviceService;
     private final LocationHistoryService locationHistoryService;
-    @Autowired
-    private IngestService ingestService;
+    private final IngestService ingestService;
 
     @PostMapping("/location")
     public ResponseEntity<String> receiveLocation(

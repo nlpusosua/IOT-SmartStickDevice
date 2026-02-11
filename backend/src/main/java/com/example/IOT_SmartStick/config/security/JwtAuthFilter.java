@@ -55,7 +55,6 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             return;
         }
 
-
         try {
             userEmail = jwtService.extractUsername(jwt);
 

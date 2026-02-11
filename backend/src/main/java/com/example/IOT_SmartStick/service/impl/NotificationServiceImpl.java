@@ -25,7 +25,6 @@ public class NotificationServiceImpl implements NotificationService {
     @Override
     public void sendSOSAlert(Device device, Location location) {
         String message = "CẢNH BÁO SOS: Thiết bị " + device.getName() + " đang yêu cầu trợ giúp khẩn cấp!";
-        // Location.getTimestamp() đã được set đúng từ IngestService
         createAndSendAlert(device, location, AlertType.SOS, message, location.getTimestamp());
     }
 
@@ -41,7 +40,6 @@ public class NotificationServiceImpl implements NotificationService {
         Location location = new Location();
         location.setLatitude(lat);
         location.setLongitude(lng);
-        // Set đúng thời gian sự kiện
         location.setTimestamp(eventTime);
 
         AlertType alertType;
@@ -55,8 +53,6 @@ public class NotificationServiceImpl implements NotificationService {
 
         createAndSendAlert(device, location, alertType, message, eventTime);
     }
-
-    // Thêm tham số timestamp vào hàm này
     private void createAndSendAlert(Device device, Location location, AlertType alertType, String message, LocalDateTime timestamp) {
         try {
             User user = device.getOwner();
@@ -69,7 +65,6 @@ public class NotificationServiceImpl implements NotificationService {
             alert.setDevice(device);
             alert.setAlertType(alertType);
             alert.setMessage(message);
-            // LƯU ĐÚNG THỜI GIAN THIẾT BỊ GỬI, KO PHẢI GIỜ SERVER
             alert.setTimestamp(timestamp != null ? timestamp : LocalDateTime.now());
             alert.setIsRead(false);
 

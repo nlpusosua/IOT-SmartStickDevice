@@ -52,13 +52,18 @@ public class IngestServiceImpl implements IngestService {
         LocalDateTime timestamp;
         try {
             if (payload.getTimestamp() != null) {
-                timestamp = LocalDateTime.parse(payload.getTimestamp(), DateTimeFormatter.ISO_DATE_TIME);
+                DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+                timestamp = LocalDateTime.parse(payload.getTimestamp(), formatter);
             } else {
                 timestamp = LocalDateTime.now();
             }
         } catch (Exception e) {
-            log.warn("Invalid timestamp format, using server time");
-            timestamp = LocalDateTime.now();
+            try {
+                timestamp = LocalDateTime.parse(payload.getTimestamp(), DateTimeFormatter.ISO_DATE_TIME);
+            } catch (Exception ex) {
+                log.warn("Invalid timestamp format, using server time. Error: {}", ex.getMessage());
+                timestamp = LocalDateTime.now();
+            }
         }
 
         // 2. Lưu Location với timestamp của thiết bị
@@ -78,9 +83,9 @@ public class IngestServiceImpl implements IngestService {
         device.setLastLatitude(latitude);
         device.setLastLongitude(longitude);
 
-        // QUAN TRỌNG: Dùng timestamp của thiết bị thay vì LocalDateTime.now()
         device.setLastSeen(timestamp);
-        // Cập nhật thêm LastUpdate (thời điểm server nhận) nếu cần hiển thị "vừa cập nhật"
+
+        // Cập nhật LastUpdate là thời điểm thực tế server xử lý
         device.setLastUpdate(LocalDateTime.now());
 
         device.setStatus(DeviceStatus.ONLINE);
@@ -90,7 +95,6 @@ public class IngestServiceImpl implements IngestService {
         if (payload.getStatus() != null) {
             if (Boolean.TRUE.equals(payload.getStatus().getSos())) {
                 log.warn("🚨 SOS DETECTED: {}", device.getName());
-                // Location đã chứa timestamp đúng
                 notificationService.sendSOSAlert(device, savedLocation);
             }
 
@@ -101,9 +105,9 @@ public class IngestServiceImpl implements IngestService {
         }
     }
 
-    // Thêm tham số LocalDateTime eventTime
     private void checkGeofenceViolation(Device device, Double latitude, Double longitude, LocalDateTime eventTime) {
         List<Geofence> activeGeofences = geofenceRepository.findByDeviceIdAndActiveTrue(device.getId());
+
         if (activeGeofences.isEmpty()) {
             device.setGeofenceStatus("NO_GEOFENCE");
             return;
@@ -134,7 +138,7 @@ public class IngestServiceImpl implements IngestService {
                         violatedGeofence.getCenterLatitude().doubleValue(),
                         violatedGeofence.getCenterLongitude().doubleValue(),
                         Double.valueOf(violatedGeofence.getRadiusMeters()),
-                        eventTime // Truyền thời gian thực
+                        eventTime
                 );
             } else if ("INSIDE".equals(newStatus)) {
                 Geofence currentZone = activeGeofences.get(0);
@@ -145,7 +149,7 @@ public class IngestServiceImpl implements IngestService {
                         currentZone.getCenterLatitude().doubleValue(),
                         currentZone.getCenterLongitude().doubleValue(),
                         Double.valueOf(currentZone.getRadiusMeters()),
-                        eventTime // Truyền thời gian thực
+                        eventTime
                 );
             }
         }

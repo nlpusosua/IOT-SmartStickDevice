@@ -33,15 +33,8 @@ public class RefreshTokenService {
 
         return userId;
     }
-
-    public void revokeRefreshToken(String token, Integer userId) {
-        redisTokenService.revokeRefreshToken(token, userId);
-    }
-
     public void revokeAllUserRefreshTokens(User user) {
         redisTokenService.revokeAllUserRefreshTokens(user.getId());
     }
 
-    public void cleanupExpiredTokens() {
-    }
 }

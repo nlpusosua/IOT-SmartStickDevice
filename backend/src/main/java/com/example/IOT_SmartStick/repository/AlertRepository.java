@@ -16,8 +16,4 @@ public interface AlertRepository extends JpaRepository<Alert, Long> {
     @Query("SELECT a FROM Alert a WHERE a.device.owner.id = :userId AND a.isRead = false ORDER BY a.timestamp DESC")
     List<Alert> findUnreadByUserId(@Param("userId") Integer userId);
 
-    @Query("SELECT a FROM Alert a WHERE a.device.owner.id = :userId AND a.timestamp BETWEEN :start AND :end ORDER BY a.timestamp DESC")
-    List<Alert> findByUserIdAndTimeRange(@Param("userId") Integer userId,
-                                         @Param("start") LocalDateTime start,
-                                         @Param("end") LocalDateTime end);
 }
